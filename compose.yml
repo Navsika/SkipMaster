@@ -1,0 +1,173 @@
+x-template: &teacher
+  build:
+    context: .
+    args:
+      PROJECT: TeacherService
+  image: teacher
+  depends_on:
+    postgres:
+      condition: service_healthy
+    history:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+
+services:
+  rabbitmq:
+    image: rabbitmq:4.2-management
+    ports:
+      - "127.0.0.1:5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: skipmaster
+      RABBITMQ_DEFAULT_PASS: skipmaster
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+    
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: skipmaster
+      POSTGRES_PASSWORD: skipmaster
+    ports:
+      - "127.0.0.1:55432:5432"  
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./init-database.sql:/docker-entrypoint-initdb.d/01-databases.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "skipmaster", "-d", "skipmaster"]
+  history:
+    build:
+      context: .
+      args:
+        PROJECT: HistoryService
+    environment:
+      ConnectionStrings__History: Host=postgres;Database=history;Username=skipmaster;Password=skipmaster
+      Logging__LogLevel__Default: Warning
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: skipmaster
+      RabbitMq__Password: skipmaster
+    ports:
+      - "127.0.0.1:5100:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/health"]
+
+  teacher-calculus:
+    <<: *teacher
+    environment:
+      Teacher__Subject: Calculus
+      History__Url: http://history:8080/
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: skipmaster
+      RabbitMq__Password: skipmaster
+      ConnectionStrings__Teacher: Host=postgres;Database=teacher_calculus;Username=skipmaster;Password=skipmaster
+      Logging__LogLevel__Default: Warning
+    ports: ["127.0.0.1:5101:8080"]  
+
+  teacher-linear-algebra:
+    <<: *teacher
+    environment:
+      Teacher__Subject: LinearAlgebra
+      History__Url: http://history:8080/
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: skipmaster
+      RabbitMq__Password: skipmaster
+      ConnectionStrings__Teacher: Host=postgres;Database=teacher_linear_algebra;Username=skipmaster;Password=skipmaster
+      Logging__LogLevel__Default: Warning
+    ports: ["127.0.0.1:5102:8080"]
+
+  teacher-discrete-math:
+    <<: *teacher
+    environment:
+      Teacher__Subject: DiscreteMath
+      History__Url: http://history:8080/
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: skipmaster
+      RabbitMq__Password: skipmaster
+      ConnectionStrings__Teacher: Host=postgres;Database=teacher_discrete_math;Username=skipmaster;Password=skipmaster
+      Logging__LogLevel__Default: Warning
+    ports: ["127.0.0.1:5103:8080"]
+
+  teacher-programming:
+    <<: *teacher
+    environment:
+      Teacher__Subject: Programming
+      History__Url: http://history:8080/
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: skipmaster
+      RabbitMq__Password: skipmaster
+      ConnectionStrings__Teacher: Host=postgres;Database=teacher_programming;Username=skipmaster;Password=skipmaster
+      Logging__LogLevel__Default: Warning
+    ports: ["127.0.0.1:5104:8080"]
+
+  teacher-physics:
+    <<: *teacher
+    environment:
+      Teacher__Subject: Physics
+      History__Url: http://history:8080/
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: skipmaster
+      RabbitMq__Password: skipmaster
+      ConnectionStrings__Teacher: Host=postgres;Database=teacher_physics;Username=skipmaster;Password=skipmaster
+      Logging__LogLevel__Default: Warning
+    ports: ["127.0.0.1:5105:8080"]
+
+  teacher-english:
+    <<: *teacher
+    environment:
+      Teacher__Subject: English
+      History__Url: http://history:8080/
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: skipmaster
+      RabbitMq__Password: skipmaster
+      ConnectionStrings__Teacher: Host=postgres;Database=teacher_english;Username=skipmaster;Password=skipmaster
+      Logging__LogLevel__Default: Warning
+    ports: ["127.0.0.1:5106:8080"]
+
+  student:
+    profiles: ["client"]
+    build:
+      context: .
+      args:
+        PROJECT: StudentClient
+    environment:
+      Logging__LogLevel__Default: Warning
+      History__Url: http://history:8080/
+      RabbitMq__Host: rabbitmq
+      RabbitMq__User: skipmaster
+      RabbitMq__Password: skipmaster
+      TeacherUrls__0: http://teacher-calculus:8080/
+      TeacherUrls__1: http://teacher-linear-algebra:8080/
+      TeacherUrls__2: http://teacher-discrete-math:8080/
+      TeacherUrls__3: http://teacher-programming:8080/
+      TeacherUrls__4: http://teacher-physics:8080/
+      TeacherUrls__5: http://teacher-english:8080/
+    stdin_open: true
+    tty: true
+    command: ["new"]
+    depends_on:
+      history:
+        condition: service_healthy
+      teacher-calculus:
+        condition: service_healthy
+      teacher-linear-algebra:
+        condition: service_healthy
+      teacher-discrete-math:
+        condition: service_healthy
+      teacher-programming:
+        condition: service_healthy
+      teacher-physics:
+        condition: service_healthy
+      teacher-english:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  rabbitmq-data:

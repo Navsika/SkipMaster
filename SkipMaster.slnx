@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/SkipMaster.HistoryService/">
+    <Project Path="SkipMaster.HistoryService/HistoryService.csproj" />
+  </Folder>
+  <Folder Name="/SkipMaster.StudentClient/">
+    <Project Path="SkipMaster.StudentClient/StudentClient.csproj" />
+  </Folder>
+  <Folder Name="/SkipMaster.TeacherService/">
+    <Project Path="SkipMaster.TeacherService/TeacherService.csproj" />
+  </Folder>
+</Solution>
